@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ml">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#102a43">
+  <title>ACK CONTRACT WORK</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark">ACK</div><div><strong>ACK CONTRACT WORK</strong><small>നിർമ്മാണ പ്രവർത്തനങ്ങൾ • വീടുകളുടെ പ്ലാനുകൾ • കോൺട്രാക്ട് ജോലികൾ</small></div></div>
+  <a class="call" href="tel:9846395788"> ബന്ധപെടുക · 9846395788 name= Kunhammed. A.C</a>
+</header>
+<nav><a href="#home">ഹോം</a><a href="#projects">ഞങ്ങളുടെ വർക്കുകൾ</a><a href="#plans">വീടുകളുടെ പ്ലാനുകൾ</a><a href="#contact">ബന്ധപ്പെടുക</a><button id="adminOpen" class="nav-admin">അഡ്മിൻ</button></nav>
+<main>
+<section id="home" class="hero">
+ <div class="hero-copy"><span class="eyebrow">ACK CONTRACT WORK</span><h1>നിങ്ങളുടെ സ്വപ്നവീട്,<br>വിശ്വാസത്തോടെ നിർമ്മിക്കാം.</h1>
+ <p>ഞങ്ങൾ ചെയ്ത വീടുകളും നിർമ്മാണ പ്രവർത്തനങ്ങളും വീടുകളുടെ പ്ലാനുകളും ഇവിടെ കാണാം.</p>
+ <a class="primary" href="#projects">വർക്കുകൾ കാണുക <span>→</span></a></div>
+ <div class="hero-art"><div class="hero-house">⌂</div><div class="art-caption">BUILDING TRUST<br><b>ONE HOME AT A TIME</b></div></div>
+</section>
+<section id="projects" class="section"><div class="section-head"><div><span class="eyebrow">OUR WORK</span><h2>ഞങ്ങളുടെ വർക്കുകൾ</h2><p>പൂർത്തിയായതും നടന്നുകൊണ്ടിരിക്കുന്നതുമായ നിർമ്മാണ പ്രവർത്തനങ്ങൾ</p></div></div><div id="projectGrid" class="grid"><p class="muted">പ്രോജക്ടുകൾ ലോഡ് ചെയ്യുന്നു… Supabase ക്രമീകരിച്ചിട്ടില്ലെങ്കിൽ README കാണുക.</p></div></section>
+<section id="plans" class="section alt"><div class="section-head"><div><span class="eyebrow">HOUSE PLANS</span><h2>വീടുകളുടെ പ്ലാനുകൾ</h2><p>വീടുകളുടെ പ്ലാൻ ചിത്രങ്ങളും PDF ഫയലുകളും</p></div></div><div id="planGrid" class="grid"></div></section>
+<section id="contact" class="contact"><div><span class="eyebrow">GET IN TOUCH</span><h2>നിർമ്മാണ പ്രവർത്തനങ്ങൾക്കായി ബന്ധപ്പെടുക</h2><p>കൂടുതൽ വിവരങ്ങൾ അറിയാൻ നേരിട്ട് വിളിക്കാം.</p></div><a class="contact-number" href="tel:9846395788">☎ &nbsp; 9846395788</a></section>
+</main>
+<footer>© <span id="year"></span> ACK CONTRACT WORK · എല്ലാ അവകാശങ്ങളും സംരക്ഷിച്ചിരിക്കുന്നു</footer>
+
+<div id="adminModal" class="modal hidden"><div class="modal-card"><button id="closeAdmin" class="close">×</button>
+<h2>അഡ്മിൻ ലോഗിൻ</h2><p class="muted">അംഗീകൃത അഡ്മിന് മാത്രം പ്രോജക്ടുകൾ ചേർക്കാനും മാറ്റാനും കഴിയും.</p>
+<form id="loginForm"><label>ഇമെയിൽ<input id="email" type="email" required autocomplete="username"></label><label>പാസ്‌വേഡ്<input id="password" type="password" required autocomplete="current-password"></label><button class="primary full">ലോഗിൻ</button></form>
+<div id="adminPanel" class="hidden"><hr><h3>പുതിയ പ്രോജക്ട് ചേർക്കുക</h3><form id="projectForm">
+<label>വിഭാഗം<select id="category"><option value="work">ഞങ്ങളുടെ വർക്കുകൾ</option><option value="plan">വീടുകളുടെ പ്ലാനുകൾ</option></select></label>
+<label>പ്രോജക്ടിന്റെ പേര്<input id="title" required placeholder="ഉദാ: രണ്ട് നില വീട്"></label>
+<label>സ്ഥലം<input id="location" placeholder="ഉദാ: തിരൂർ"></label>
+<label>വിവരങ്ങൾ<textarea id="description" rows="3"></textarea></label>
+<label>ഫോട്ടോ / PDF<input id="media" type="file" accept="image/*,.pdf" multiple required></label>
+<button class="primary full">വെബ്സൈറ്റിൽ ചേർക്കുക</button></form>
+<button id="logout" class="secondary full">ലോഗ് ഔട്ട്</button></div>
+<p id="status" role="status" class="status"></p></div></div>
+<div id="lightbox" class="lightbox hidden"><button id="lightClose">×</button><img id="lightImage" alt=""><a id="downloadLink" download class="primary">ഫോട്ടോ ഡൗൺലോഡ് ചെയ്യുക</a></div>
+<script src="config.js"></script><script src="app.js"></script>
+</body></html>
