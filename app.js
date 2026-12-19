@@ -3,12 +3,47 @@
  const db=ready?window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY):null;
  const $=id=>document.getElementById(id);
  let isAdmin=false;
+ let editingProject=null;
+
  $("year").textContent=new Date().getFullYear();
  const modal=$("adminModal"), status=$("status");
  $("adminOpen").onclick=()=>modal.classList.remove("hidden");
  $("closeAdmin").onclick=()=>modal.classList.add("hidden");
  const say=t=>status.textContent=t;
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+ const projectForm=$("projectForm");
+ const submitButton=projectForm?.querySelector('button[type="submit"],button:not([type])');
+ const originalSubmitText=submitButton?.textContent||"പ്രോജക്ട് ചേർക്കുക";
+
+ // Edit mode cancel button; added automatically without changing index.html.
+ const cancelEditButton=document.createElement("button");
+ cancelEditButton.type="button";
+ cancelEditButton.className="secondary full";
+ cancelEditButton.textContent="എഡിറ്റ് റദ്ദാക്കുക";
+ cancelEditButton.hidden=true;
+ cancelEditButton.onclick=()=>{
+  editingProject=null;
+  projectForm.reset();
+  if(submitButton)submitButton.textContent=originalSubmitText;
+  cancelEditButton.hidden=true;
+  say("എഡിറ്റ് റദ്ദാക്കി.");
+ };
+ if(projectForm)projectForm.appendChild(cancelEditButton);
+
+ function startEditProject(project){
+  if(!isAdmin)return;
+  editingProject=project;
+  $("title").value=project.title||"";
+  $("location").value=project.location||"";
+  $("description").value=project.description||"";
+  $("category").value=project.category||"project";
+  $("media").value="";
+  if(submitButton)submitButton.textContent="മാറ്റങ്ങൾ സേവ് ചെയ്യുക";
+  cancelEditButton.hidden=false;
+  say("പ്രോജക്ട് തിരുത്തുക. പുതിയ ഫോട്ടോ/PDF ചേർക്കണമെങ്കിൽ തിരഞ്ഞെടുക്കാം; പഴയ ഫയലുകൾ നിലനിർത്തും.");
+  projectForm.scrollIntoView({behavior:"smooth",block:"center"});
+ }
 
  async function load(){
   if(!db){
@@ -27,18 +62,27 @@
    const media=(p.media_urls||[]).map(url=>url.toLowerCase().includes(".pdf")
     ?`<p><a href="${esc(url)}" target="_blank" rel="noopener">PDF പ്ലാൻ തുറക്കുക / ഡൗൺലോഡ് ചെയ്യുക</a></p>`
     :`<img src="${esc(url)}" alt="${esc(p.title)}" loading="lazy" data-full="${esc(url)}">`).join("");
+   const editButton=isAdmin
+    ?`<button type="button" class="secondary edit-project" data-project-id="${esc(p.id)}">എഡിറ്റ് ചെയ്യുക</button>`
+    :"";
    const deleteButton=isAdmin
     ?`<button type="button" class="secondary delete-project" data-project-id="${esc(p.id)}">പ്രോജക്ട് നീക്കം ചെയ്യുക</button>`
     :"";
    const el=document.createElement("article");
    el.className="project";
-   el.innerHTML=`${media}<div class="project-body"><h3>${esc(p.title)}</h3><p>${esc(p.location||"")}</p><p>${esc(p.description||"")}</p>${deleteButton}</div>`;
+   el.innerHTML=`${media}<div class="project-body"><h3>${esc(p.title)}</h3><p>${esc(p.location||"")}</p><p>${esc(p.description||"")}</p>${editButton}${deleteButton}</div>`;
    target.appendChild(el);
   });
   document.querySelectorAll(".project img").forEach(img=>img.onclick=()=>{
    $("lightImage").src=img.dataset.full;
    $("downloadLink").href=img.dataset.full;
    $("lightbox").classList.remove("hidden");
+  });
+  document.querySelectorAll(".edit-project").forEach(btn=>{
+   btn.onclick=()=>{
+    const project=(data||[]).find(p=>String(p.id)===btn.dataset.projectId);
+    if(project)startEditProject(project);
+   };
   });
   document.querySelectorAll(".delete-project").forEach(btn=>{
    btn.onclick=()=>deleteProject(btn.dataset.projectId);
@@ -161,10 +205,14 @@
  $("logout").onclick=async()=>{
   await db?.auth.signOut();
   isAdmin=false;
+  editingProject=null;
   $("loginForm").classList.remove("hidden");
   $("forgotPassword").classList.remove("hidden");
   $("resetPasswordForm").classList.add("hidden");
   $("adminPanel").classList.add("hidden");
+  projectForm?.reset();
+  if(submitButton)submitButton.textContent=originalSubmitText;
+  cancelEditButton.hidden=true;
   say("ലോഗ് ഔട്ട് ചെയ്തു.");
   await load();
  };
@@ -174,7 +222,10 @@
   if(!db)return;
   const user=(await db.auth.getUser()).data.user;
   if(!user)return say("ആദ്യം ലോഗിൻ ചെയ്യുക.");
-  const files=[...$("media").files],urls=[];
+  if(!isAdmin)return say("അഡ്മിൻ അനുമതി ആവശ്യമാണ്.");
+
+  const files=[...$("media").files];
+  const urls=editingProject?[...(editingProject.media_urls||[])]:[];
   try{
    for(const f of files){
     const safe=f.name.replace(/[^a-zA-Z0-9._-]/g,"_");
@@ -184,20 +235,32 @@
     const {data}=db.storage.from("project-files").getPublicUrl(path);
     urls.push(data.publicUrl);
    }
-   const {error}=await db.from("projects").insert({
+
+   const values={
     title:$("title").value,
     location:$("location").value,
     description:$("description").value,
     category:$("category").value,
-    media_urls:urls,
-    created_by:user.id
-   });
+    media_urls:urls
+   };
+
+   let error;
+   if(editingProject){
+    ({error}=await db.from("projects").update(values).eq("id",editingProject.id));
+   }else{
+    ({error}=await db.from("projects").insert({...values,created_by:user.id}));
+   }
    if(error)throw error;
+
+   const wasEditing=!!editingProject;
+   editingProject=null;
    $("projectForm").reset();
-   say("പ്രോജക്ട് വിജയകരമായി ചേർത്തു.");
+   if(submitButton)submitButton.textContent=originalSubmitText;
+   cancelEditButton.hidden=true;
+   say(wasEditing?"പ്രോജക്ട് വിജയകരമായി തിരുത്തി.":"പ്രോജക്ട് വിജയകരമായി ചേർത്തു.");
    await load();
   }catch(err){
-   say("ചേർക്കാനായില്ല: "+err.message);
+   say("സേവ് ചെയ്യാനായില്ല: "+err.message);
   }
  };
 
